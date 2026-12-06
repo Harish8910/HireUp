@@ -1,11 +1,16 @@
-import React, { createContext, useContext, useState } from 'react';
-import { TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../services/apiClient';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { authService } from '../services/platformService';
+import { supabase } from '../services/supabaseClient';
 import type { AuthUser, UserRole } from '../types';
+
+interface RegisterResult {
+  user: AuthUser;
+  requiresEmailConfirmation: boolean;
+}
 
 interface AuthContextValue {
   user: AuthUser | null;
-  token: string | null;
+  loading: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string, expectedRole?: UserRole) => Promise<AuthUser>;
   register: (payload: {
@@ -14,38 +19,42 @@ interface AuthContextValue {
     password: string;
     role: UserRole;
     companyName?: string;
-  }) => Promise<AuthUser>;
-  logout: () => void;
+  }) => Promise<RegisterResult>;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-function readStoredUser(): AuthUser | null {
-  try {
-    const raw = localStorage.getItem(USER_STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as AuthUser) : null;
-  } catch {
-    return null;
-  }
-}
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(readStoredUser);
-  const [token, setToken] = useState<string | null>(() =>
-    localStorage.getItem(TOKEN_STORAGE_KEY)
-  );
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const persistSession = (nextToken: string, nextUser: AuthUser) => {
-    localStorage.setItem(TOKEN_STORAGE_KEY, nextToken);
-    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(nextUser));
-    setToken(nextToken);
-    setUser(nextUser);
-  };
+  useEffect(() => {
+    let mounted = true;
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!mounted) return;
+      setUser(session?.user ? authService.mapSupabaseUserToAuthUser(session.user) : null);
+      setLoading(false);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ? authService.mapSupabaseUserToAuthUser(session.user) : null);
+      setLoading(false);
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   const login = async (email: string, password: string, expectedRole?: UserRole) => {
-    const res = await authService.login(email, password, expectedRole);
-    persistSession(res.token, res.user);
-    return res.user;
+    const loggedInUser = await authService.login(email, password, expectedRole);
+    setUser(loggedInUser);
+    return loggedInUser;
   };
 
   const register = async (payload: {
@@ -55,15 +64,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     role: UserRole;
     companyName?: string;
   }) => {
-    const res = await authService.register(payload);
-    persistSession(res.token, res.user);
-    return res.user;
+    const result = await authService.register(payload);
+    if (!result.requiresEmailConfirmation) {
+      setUser(result.user);
+    }
+    return result;
   };
 
-  const logout = () => {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
-    localStorage.removeItem(USER_STORAGE_KEY);
-    setToken(null);
+  const logout = async () => {
+    await authService.logout();
     setUser(null);
   };
 
@@ -71,8 +80,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
-        token,
-        isAuthenticated: Boolean(user && token),
+        loading,
+        isAuthenticated: Boolean(user),
         login,
         register,
         logout,

@@ -142,8 +142,8 @@ export function PublicJobApplyPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="grid gap-8 lg:grid-cols-12">
-        {/* Public Job Description — Freely visible without login */}
-        <div className="space-y-6 lg:col-span-6">
+        {/* Public Job Description — Freely visible without login & sticky on desktop */}
+        <div className="space-y-6 lg:sticky lg:top-24 lg:col-span-6 lg:self-start">
           <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
             <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-indigo-700">
               <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1">
@@ -313,8 +313,8 @@ export function PublicJobApplyPage() {
                 {user?.role === 'RECRUITER' ? (
                   <button
                     type="button"
-                    onClick={() => {
-                      logout();
+                    onClick={async () => {
+                      await logout();
                       navigate('/candidate/login', { state: { from: location.pathname } });
                     }}
                     className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
@@ -348,8 +348,13 @@ export function PublicJobApplyPage() {
                 <h2 className="text-xl font-bold text-slate-900">Apply for this Position</h2>
                 <p className="mt-1 text-xs text-slate-500">
                   Signed in as <span className="font-semibold text-slate-700">{user.email}</span>.
-                  Complete the recruiter&apos;s required details and upload your resume.
+                  Complete each section below and upload your resume.
                 </p>
+              </div>
+
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-600">
+                <span className="rounded-md bg-indigo-50 px-2 py-0.5">01</span>
+                Personal &amp; Contact Details
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
@@ -408,6 +413,11 @@ export function PublicJobApplyPage() {
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
                   />
                 </div>
+              </div>
+
+              <div className="flex items-center gap-2 border-t border-slate-100 pt-4 text-xs font-bold uppercase tracking-wider text-indigo-600">
+                <span className="rounded-md bg-indigo-50 px-2 py-0.5">02</span>
+                Education Background
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
@@ -473,6 +483,11 @@ export function PublicJobApplyPage() {
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
                   />
                 </div>
+              </div>
+
+              <div className="flex items-center gap-2 border-t border-slate-100 pt-4 text-xs font-bold uppercase tracking-wider text-indigo-600">
+                <span className="rounded-md bg-indigo-50 px-2 py-0.5">03</span>
+                Experience &amp; Skills
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
@@ -566,6 +581,11 @@ export function PublicJobApplyPage() {
                   </div>
                 </div>
               )}
+
+              <div className="flex items-center gap-2 border-t border-slate-100 pt-4 text-xs font-bold uppercase tracking-wider text-indigo-600">
+                <span className="rounded-md bg-indigo-50 px-2 py-0.5">04</span>
+                Resume &amp; Supporting Note
+              </div>
 
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-700">

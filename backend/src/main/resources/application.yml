@@ -1,0 +1,46 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  application:
+    name: hireup-backend
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/postgres}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${SUPABASE_JWKS_URI:https://uhvtihxjqxmeftzmbfcq.supabase.co/auth/v1/.well-known/jwks.json}
+          issuer-uri: ${SUPABASE_ISSUER_URI:https://uhvtihxjqxmeftzmbfcq.supabase.co/auth/v1}
+
+hireup:
+  cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  supabase-jwt-secret: ${SUPABASE_JWT_SECRET:}
+  ai-service:
+    url: ${AI_SERVICE_URL:http://localhost:8000}
+    api-key: ${AI_SERVICE_API_KEY:change-me-internal-key}
+    fallback-enabled: ${AI_SERVICE_FALLBACK_ENABLED:true}
+  storage:
+    provider: ${STORAGE_PROVIDER:local}
+    local-path: ${STORAGE_LOCAL_PATH:./private-resumes}
+    supabase-url: ${SUPABASE_URL:https://uhvtihxjqxmeftzmbfcq.supabase.co}
+    supabase-secret-key: ${SUPABASE_SECRET_KEY:}
+    supabase-bucket: ${SUPABASE_RESUMES_BUCKET:resumes}

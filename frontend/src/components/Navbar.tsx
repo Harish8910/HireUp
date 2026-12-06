@@ -1,15 +1,14 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Briefcase, CheckCircle2, FileSearch, LogOut, Sparkles, UserCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { USE_MOCK_API } from '../services/platformService';
 
 export function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/');
   };
 
@@ -73,15 +72,6 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-3">
-          {USE_MOCK_API && (
-            <span
-              title="Interactive browser preview mode until Spring Boot + FastAPI services are connected"
-              className="hidden rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 lg:inline-block"
-            >
-              Preview Mode
-            </span>
-          )}
-
           {isAuthenticated && user ? (
             <div className="flex items-center gap-3">
               <div className="hidden text-right sm:block">

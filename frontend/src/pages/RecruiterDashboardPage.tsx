@@ -4,6 +4,7 @@ import {
   Briefcase,
   Check,
   Copy,
+  Download,
   ExternalLink,
   FileText,
   GraduationCap,
@@ -46,6 +47,7 @@ export function RecruiterDashboardPage() {
   const [selectedAppId, setSelectedAppId] = useState<string>('');
   const [loadingJobs, setLoadingJobs] = useState(true);
   const [loadingApps, setLoadingApps] = useState(false);
+  const [apiError, setApiError] = useState('');
 
   // Filters
   const [categoryTab, setCategoryTab] = useState<'ALL' | MatchCategory>('ALL');
@@ -57,6 +59,9 @@ export function RecruiterDashboardPage() {
   const [editStatus, setEditStatus] = useState<HiringStatus>('NEW');
   const [editNotes, setEditNotes] = useState('');
   const [savingReview, setSavingReview] = useState(false);
+  const [reviewSavedMsg, setReviewSavedMsg] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [downloadingResume, setDownloadingResume] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Create Job Modal state
@@ -87,17 +92,22 @@ export function RecruiterDashboardPage() {
     },
   ]);
   const [newExtraLabel, setNewExtraLabel] = useState('');
+  const [newExtraType, setNewExtraType] = useState<JobExtraField['type']>('text');
+  const [newExtraOptions, setNewExtraOptions] = useState('');
   const [createJobError, setCreateJobError] = useState('');
   const [creatingJob, setCreatingJob] = useState(false);
 
   const loadJobs = async () => {
     setLoadingJobs(true);
+    setApiError('');
     try {
       const list = await jobService.listRecruiterJobs();
       setJobs(list);
       if (list.length > 0 && !selectedJobId) {
         setSelectedJobId(list[0].id);
       }
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : 'Unable to reach backend API.');
     } finally {
       setLoadingJobs(false);
     }
@@ -148,6 +158,12 @@ export function RecruiterDashboardPage() {
     };
   }, [applications]);
 
+  const averageScore = useMemo(() => {
+    if (applications.length === 0) return 0;
+    const sum = applications.reduce((acc, app) => acc + app.scoreBreakdown.overallScore, 0);
+    return Math.round(sum / applications.length);
+  }, [applications]);
+
   const filteredApplications = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return applications.filter((app) => {
@@ -176,11 +192,32 @@ export function RecruiterDashboardPage() {
     const trimmed = newExtraLabel.trim();
     if (!trimmed) return;
     const id = trimmed.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    const options =
+      newExtraType === 'select'
+        ? newExtraOptions
+            .split(',')
+            .map((o) => o.trim())
+            .filter(Boolean)
+        : undefined;
     setExtraFields((prev) => [
       ...prev,
-      { id: `${id}_${Date.now()}`, label: trimmed, required: false, type: 'text' },
+      {
+        id: `${id}_${Date.now()}`,
+        label: trimmed,
+        required: false,
+        type: newExtraType,
+        options,
+      },
     ]);
     setNewExtraLabel('');
+    setNewExtraOptions('');
+  };
+
+  const applyWeightPreset = (skills: number, semantic: number, exp: number, qual: number) => {
+    setWeightSkills(skills);
+    setWeightSemantic(semantic);
+    setWeightExperience(exp);
+    setWeightQualifications(qual);
   };
 
   const handleCreateJob = async (e: React.FormEvent) => {
@@ -244,6 +281,7 @@ export function RecruiterDashboardPage() {
   const handleSaveReview = async () => {
     if (!selectedApp || !user) return;
     setSavingReview(true);
+    setReviewSavedMsg('');
     try {
       const updated = await applicationService.updateApplicationReview(
         selectedApp.id,
@@ -251,16 +289,36 @@ export function RecruiterDashboardPage() {
         user.fullName
       );
       setApplications((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+      setReviewSavedMsg('Review status and notes saved.');
+      setTimeout(() => setReviewSavedMsg(''), 2500);
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : 'Unable to save review.');
     } finally {
       setSavingReview(false);
     }
   };
 
   const handleDeleteApplication = async (applicationId: string) => {
-    await applicationService.deleteApplication(applicationId);
-    const remaining = applications.filter((a) => a.id !== applicationId);
-    setApplications(remaining);
-    setSelectedAppId(remaining[0]?.id ?? '');
+    try {
+      await applicationService.deleteApplication(applicationId);
+      const remaining = applications.filter((a) => a.id !== applicationId);
+      setApplications(remaining);
+      setSelectedAppId(remaining[0]?.id ?? '');
+      setConfirmDeleteId(null);
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : 'Unable to delete application.');
+    }
+  };
+
+  const handleDownloadResume = async (app: CandidateApplication) => {
+    setDownloadingResume(true);
+    try {
+      await applicationService.downloadResume(app.id, app.resumeFileName);
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : 'Unable to download resume.');
+    } finally {
+      setDownloadingResume(false);
+    }
   };
 
   return (
@@ -293,6 +351,12 @@ export function RecruiterDashboardPage() {
           groupings assist triage and never make automated hiring or rejection decisions.
         </span>
       </div>
+
+      {apiError && (
+        <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
+          Backend API Error: {apiError}
+        </div>
+      )}
 
       {/* Job Selector & Shareable Link */}
       <div className="mt-6 grid gap-6 lg:grid-cols-12">
@@ -335,6 +399,40 @@ export function RecruiterDashboardPage() {
         <div className="space-y-6 lg:col-span-8">
           {selectedJob ? (
             <>
+              {/* KPI Metrics Strip */}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    Total Applicants
+                  </p>
+                  <p className="mt-1 text-2xl font-extrabold text-slate-900">
+                    {categoryCounts.ALL}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-2xs">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
+                    Shortlisted Tier
+                  </p>
+                  <p className="mt-1 text-2xl font-extrabold text-emerald-700">
+                    {categoryCounts.SHORTLISTED}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-amber-200 bg-amber-50/40 p-4 shadow-2xs">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-700">
+                    Needs Review
+                  </p>
+                  <p className="mt-1 text-2xl font-extrabold text-amber-700">
+                    {categoryCounts.NEEDS_REVIEW}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 shadow-2xs">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">
+                    Avg Match Score
+                  </p>
+                  <p className="mt-1 text-2xl font-extrabold text-indigo-700">{averageScore}%</p>
+                </div>
+              </div>
+
               {/* Unique Application Link Bar */}
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -523,14 +621,45 @@ export function RecruiterDashboardPage() {
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteApplication(selectedApp.id)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        Delete Record
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadResume(selectedApp)}
+                          disabled={downloadingResume}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-60"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          {downloadingResume ? 'Downloading...' : 'Download Resume'}
+                        </button>
+
+                        {confirmDeleteId === selectedApp.id ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteApplication(selectedApp.id)}
+                              className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
+                            >
+                              Confirm Delete
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(selectedApp.id)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete Record
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <div className="mt-4 grid gap-4 text-xs sm:grid-cols-2">
@@ -651,6 +780,11 @@ export function RecruiterDashboardPage() {
                         >
                           {savingReview ? 'Saving...' : 'Save Review Decision'}
                         </button>
+                        {reviewSavedMsg && (
+                          <p className="text-center text-xs font-medium text-emerald-700">
+                            {reviewSavedMsg}
+                          </p>
+                        )}
                       </div>
 
                       {selectedApp.reviewHistory.length > 0 && (
@@ -838,7 +972,7 @@ export function RecruiterDashboardPage() {
 
               {/* Configurable Scoring Weights */}
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-semibold uppercase tracking-wide text-slate-700">
                     Configurable Scoring Weights (Must sum to 100%)
                   </p>
@@ -849,6 +983,29 @@ export function RecruiterDashboardPage() {
                   >
                     Total: {totalWeights}%
                   </span>
+                </div>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => applyWeightPreset(40, 30, 20, 10)}
+                    className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    Balanced (40/30/20/10)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyWeightPreset(55, 25, 15, 5)}
+                    className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    Skills-Heavy (55/25/15/5)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyWeightPreset(30, 25, 35, 10)}
+                    className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    Experience-First (30/25/35/10)
+                  </button>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <div>
@@ -922,21 +1079,42 @@ export function RecruiterDashboardPage() {
                     </span>
                   ))}
                 </div>
-                <div className="mt-3 flex gap-2">
-                  <input
-                    type="text"
-                    value={newExtraLabel}
-                    onChange={(e) => setNewExtraLabel(e.target.value)}
-                    placeholder="Add custom field (e.g., Expected Salary, GitHub URL)"
-                    className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs outline-none focus:border-indigo-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddExtraField}
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                  >
-                    Add Field
-                  </button>
+                <div className="mt-3 space-y-2">
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      type="text"
+                      value={newExtraLabel}
+                      onChange={(e) => setNewExtraLabel(e.target.value)}
+                      placeholder="Add custom field (e.g., Expected Salary, GitHub URL)"
+                      className="min-w-[180px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs outline-none focus:border-indigo-500"
+                    />
+                    <select
+                      value={newExtraType}
+                      onChange={(e) => setNewExtraType(e.target.value as JobExtraField['type'])}
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-indigo-500"
+                    >
+                      <option value="text">Text</option>
+                      <option value="number">Number</option>
+                      <option value="url">URL</option>
+                      <option value="select">Dropdown</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={handleAddExtraField}
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                    >
+                      Add Field
+                    </button>
+                  </div>
+                  {newExtraType === 'select' && (
+                    <input
+                      type="text"
+                      value={newExtraOptions}
+                      onChange={(e) => setNewExtraOptions(e.target.value)}
+                      placeholder="Dropdown options (comma-separated, e.g., Remote, Hybrid, On-site)"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs outline-none focus:border-indigo-500"
+                    />
+                  )}
                 </div>
               </div>
 

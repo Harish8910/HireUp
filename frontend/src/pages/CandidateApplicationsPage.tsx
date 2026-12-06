@@ -9,12 +9,14 @@ export function CandidateApplicationsPage() {
   const { user } = useAuth();
   const [applications, setApplications] = useState<CandidateApplication[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (!user) return;
     applicationService
       .listMyApplications(user.id)
       .then(setApplications)
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load applications.'))
       .finally(() => setLoading(false));
   }, [user]);
 
@@ -36,6 +38,12 @@ export function CandidateApplicationsPage() {
         </Link>
       </div>
 
+      {error && (
+        <div className="mt-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
+
       {loading ? (
         <div className="mt-10 text-center text-sm text-slate-500">Loading applications...</div>
       ) : applications.length === 0 ? (
@@ -45,12 +53,6 @@ export function CandidateApplicationsPage() {
           <p className="mt-1 text-sm text-slate-500">
             Open a recruiter&apos;s job application link to review the role and apply.
           </p>
-          <Link
-            to="/apply/hireup-fullstack-java-react"
-            className="mt-5 inline-flex items-center rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-          >
-            View Sample Job Posting
-          </Link>
         </div>
       ) : (
         <div className="mt-6 space-y-4">

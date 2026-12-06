@@ -1,70 +1,112 @@
 import { apiClient } from './apiClient';
-import { demoStore } from './demoStore';
+import { supabase } from './supabaseClient';
 import type {
   ApplicationSubmissionPayload,
   AtsCheckResult,
-  AuthResponse,
   AuthUser,
   CandidateApplication,
   CreateJobPayload,
   HiringStatus,
   JobPosting,
+  UserRole,
 } from '../types';
 
-export const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API !== 'false';
+function mapSupabaseUserToAuthUser(user: {
+  id: string;
+  email?: string;
+  user_metadata?: Record<string, unknown>;
+}): AuthUser {
+  const meta = user.user_metadata ?? {};
+  const role = meta.role === 'RECRUITER' ? 'RECRUITER' : 'CANDIDATE';
+  return {
+    id: user.id,
+    email: user.email ?? '',
+    fullName: typeof meta.full_name === 'string' ? meta.full_name : user.email ?? 'User',
+    role,
+    companyName: typeof meta.company_name === 'string' ? meta.company_name : undefined,
+  };
+}
 
 export const authService = {
   async login(
     email: string,
     password: string,
-    expectedRole?: 'RECRUITER' | 'CANDIDATE'
-  ): Promise<AuthResponse> {
-    if (USE_MOCK_API) {
-      return demoStore.login(email, password, expectedRole);
+    expectedRole?: UserRole
+  ): Promise<AuthUser> {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+
+    if (error) {
+      throw new Error(error.message);
     }
-    const { data } = await apiClient.post<AuthResponse>('/auth/login', { email, password });
-    if (expectedRole && data.user.role !== expectedRole) {
-      throw new Error(`Account role is ${data.user.role}, expected ${expectedRole}.`);
+    if (!data.user) {
+      throw new Error('Authentication did not return a user session.');
     }
-    return data;
+
+    const mapped = mapSupabaseUserToAuthUser(data.user);
+    if (expectedRole && mapped.role !== expectedRole) {
+      await supabase.auth.signOut();
+      throw new Error(
+        `This account is registered as ${mapped.role}. Please sign in through the ${mapped.role.toLowerCase()} portal.`
+      );
+    }
+
+    return mapped;
   },
 
   async register(payload: {
     fullName: string;
     email: string;
     password: string;
-    role: 'RECRUITER' | 'CANDIDATE';
+    role: UserRole;
     companyName?: string;
-  }): Promise<AuthResponse> {
-    if (USE_MOCK_API) {
-      return demoStore.register(payload);
+  }): Promise<{ user: AuthUser; requiresEmailConfirmation: boolean }> {
+    const { data, error } = await supabase.auth.signUp({
+      email: payload.email.trim(),
+      password: payload.password,
+      options: {
+        data: {
+          full_name: payload.fullName.trim(),
+          role: payload.role,
+          company_name: payload.companyName?.trim() || null,
+        },
+      },
+    });
+
+    if (error) {
+      throw new Error(error.message);
     }
-    const { data } = await apiClient.post<AuthResponse>('/auth/register', payload);
-    return data;
+    if (!data.user) {
+      throw new Error('Registration failed. Please try again.');
+    }
+
+    return {
+      user: mapSupabaseUserToAuthUser(data.user),
+      requiresEmailConfirmation: !data.session,
+    };
   },
+
+  async logout(): Promise<void> {
+    await supabase.auth.signOut();
+  },
+
+  mapSupabaseUserToAuthUser,
 };
 
 export const jobService = {
   async listRecruiterJobs(): Promise<JobPosting[]> {
-    if (USE_MOCK_API) {
-      return demoStore.listRecruiterJobs();
-    }
     const { data } = await apiClient.get<JobPosting[]>('/recruiter/jobs');
     return data;
   },
 
-  async createJob(payload: CreateJobPayload, recruiter: AuthUser): Promise<JobPosting> {
-    if (USE_MOCK_API) {
-      return demoStore.createJob(payload, recruiter);
-    }
+  async createJob(payload: CreateJobPayload, _recruiter: AuthUser): Promise<JobPosting> {
     const { data } = await apiClient.post<JobPosting>('/recruiter/jobs', payload);
     return data;
   },
 
   async getPublicJobByToken(token: string): Promise<JobPosting> {
-    if (USE_MOCK_API) {
-      return demoStore.getPublicJobByToken(token);
-    }
     const { data } = await apiClient.get<JobPosting>(`/jobs/public/${token}`);
     return data;
   },
@@ -74,11 +116,8 @@ export const applicationService = {
   async submitApplication(
     token: string,
     payload: ApplicationSubmissionPayload,
-    candidate: AuthUser
+    _candidate: AuthUser
   ): Promise<CandidateApplication> {
-    if (USE_MOCK_API) {
-      return demoStore.submitApplication(token, payload, candidate);
-    }
     const formData = new FormData();
     formData.append('resume', payload.resumeFile);
     formData.append(
@@ -112,19 +151,13 @@ export const applicationService = {
   },
 
   async listApplicationsForJob(jobId: string): Promise<CandidateApplication[]> {
-    if (USE_MOCK_API) {
-      return demoStore.listApplicationsForJob(jobId);
-    }
     const { data } = await apiClient.get<CandidateApplication[]>(
       `/recruiter/jobs/${jobId}/applications`
     );
     return data;
   },
 
-  async listMyApplications(candidateId: string): Promise<CandidateApplication[]> {
-    if (USE_MOCK_API) {
-      return demoStore.listCandidateApplications(candidateId);
-    }
+  async listMyApplications(_candidateId: string): Promise<CandidateApplication[]> {
     const { data } = await apiClient.get<CandidateApplication[]>('/candidate/applications');
     return data;
   },
@@ -132,11 +165,8 @@ export const applicationService = {
   async updateApplicationReview(
     applicationId: string,
     payload: { hiringStatus: HiringStatus; recruiterNotes: string },
-    reviewerName: string
+    _reviewerName: string
   ): Promise<CandidateApplication> {
-    if (USE_MOCK_API) {
-      return demoStore.updateApplicationReview(applicationId, payload, reviewerName);
-    }
     const { data } = await apiClient.patch<CandidateApplication>(
       `/recruiter/applications/${applicationId}/review`,
       payload
@@ -145,10 +175,21 @@ export const applicationService = {
   },
 
   async deleteApplication(applicationId: string): Promise<void> {
-    if (USE_MOCK_API) {
-      return demoStore.deleteApplication(applicationId);
-    }
     await apiClient.delete(`/recruiter/applications/${applicationId}`);
+  },
+
+  async downloadResume(applicationId: string, fallbackFileName: string): Promise<void> {
+    const response = await apiClient.get(`/recruiter/applications/${applicationId}/resume`, {
+      responseType: 'blob',
+    });
+    const url = window.URL.createObjectURL(new Blob([response.data]));
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', fallbackFileName);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
   },
 };
 
@@ -160,14 +201,17 @@ export const candidateService = {
     declaredSkills?: string;
     yearsOfExperience?: number;
   }): Promise<AtsCheckResult> {
-    if (USE_MOCK_API) {
-      return demoStore.runCandidateAtsCheck(params);
-    }
     const formData = new FormData();
     formData.append('resume', params.resumeFile);
     formData.append('jobDescriptionText', params.jobDescriptionText);
     if (params.jobDescriptionFile) {
       formData.append('jobDescriptionFile', params.jobDescriptionFile);
+    }
+    if (params.declaredSkills) {
+      formData.append('declaredSkills', params.declaredSkills);
+    }
+    if (params.yearsOfExperience !== undefined) {
+      formData.append('yearsOfExperience', String(params.yearsOfExperience));
     }
     const { data } = await apiClient.post<AtsCheckResult>('/candidate/ats-check', formData);
     return data;

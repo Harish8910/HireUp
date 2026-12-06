@@ -9,8 +9,16 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ requiredRole, children }: ProtectedRouteProps) {
-  const { user, isAuthenticated } = useAuth();
+  const { user, loading, isAuthenticated } = useAuth();
   const location = useLocation();
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center text-sm text-slate-500">
+        Verifying session...
+      </div>
+    );
+  }
 
   if (!isAuthenticated || !user) {
     const loginPath = requiredRole === 'RECRUITER' ? '/recruiter/login' : '/candidate/login';
