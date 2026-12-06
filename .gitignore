@@ -18,6 +18,7 @@ frontend/build/
 frontend/.vite/
 frontend/coverage/
 frontend/*.local
+*.tsbuildinfo
 
 # Backend (Java / Spring Boot / Maven)
 backend/target/
@@ -25,6 +26,7 @@ backend/.mvn/wrapper/maven-wrapper.jar
 backend/logs/
 backend/storage/
 backend/uploads/
+backend/private-resumes/
 *.jar
 *.war
 *.class
