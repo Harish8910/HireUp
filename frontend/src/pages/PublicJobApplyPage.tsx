@@ -14,6 +14,7 @@ import {
 import { ResumeUploadBox } from '../components/ResumeUploadBox';
 import { useAuth } from '../context/AuthContext';
 import { applicationService, jobService } from '../services/platformService';
+import { formatMinExperience } from '../utils/formatters';
 import type { CandidateApplication, JobPosting } from '../types';
 
 export function PublicJobApplyPage() {
@@ -169,7 +170,7 @@ export function PublicJobApplyPage() {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="h-4 w-4 text-slate-400" />
-                Min {job.minExperienceYears}+ yrs experience
+                {formatMinExperience(job.minExperienceYears)}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Briefcase className="h-4 w-4 text-slate-400" />
@@ -615,7 +616,7 @@ export function PublicJobApplyPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Send className="h-4 w-4" />
                 {submitting ? 'Submitting & Evaluating...' : 'Submit Application'}

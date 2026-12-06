@@ -17,7 +17,7 @@ export function LandingPage() {
   return (
     <div className="min-h-[calc(100vh-65px)] bg-gradient-to-b from-slate-50 via-white to-slate-50">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-        <div className="mx-auto max-w-3xl text-center">
+        <div className="animate-fade-up mx-auto max-w-3xl text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1 text-xs font-semibold text-indigo-700">
             <Sparkles className="h-3.5 w-3.5" />
             Explainable &amp; Responsible AI Recruitment
@@ -27,35 +27,32 @@ export function LandingPage() {
             <span className="text-indigo-600">Candidates &amp; Recruiters</span>
           </h1>
           <p className="mt-4 text-lg text-slate-600">
-            Candidates can estimate their ATS readiness immediately without signing in, or apply
-            through verified recruiter job links. Recruiters get transparent skill matching,
-            weighted scoring, and human-centered review workflows.
+            Candidates can evaluate their resume ATS alignment or apply through verified recruiter
+            job links. Recruiters get transparent skill matching, weighted scoring, and
+            human-centered review workflows.
           </p>
         </div>
 
         <div className="mt-12 grid gap-8 lg:grid-cols-2">
           {/* Candidate / Job Seeker Card */}
-          <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-8 shadow-sm transition hover:shadow-md">
+          <div className="animate-fade-up flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-8 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md">
             <div>
               <div className="flex items-center justify-between">
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                   <FileSearch className="h-6 w-6" />
                 </div>
-                <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                  Login Optional for ATS Check
-                </span>
               </div>
 
               <h2 className="mt-5 text-2xl font-bold text-slate-900">Candidate Portal</h2>
               <p className="mt-2 text-sm text-slate-600">
                 Upload your PDF or DOCX resume and compare it with any job description to see
-                matched skills, gaps, and actionable improvements—no account required.
+                matched skills, gaps, and actionable improvements.
               </p>
 
               <ul className="mt-6 space-y-3 text-sm text-slate-700">
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                  <span>Instant estimated ATS score without logging in</span>
+                  <span>Instant estimated ATS score and skill gap report</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
@@ -71,14 +68,14 @@ export function LandingPage() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 to="/candidate/ats-check"
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 active:scale-[0.98]"
               >
                 Check Resume ATS Score
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 to="/candidate/login"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 active:scale-[0.98]"
               >
                 Candidate Sign In
               </Link>
@@ -86,21 +83,18 @@ export function LandingPage() {
           </div>
 
           {/* Recruiter Card */}
-          <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-8 shadow-sm transition hover:shadow-md">
+          <div className="animate-fade-up flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-8 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md">
             <div>
               <div className="flex items-center justify-between">
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
                   <Briefcase className="h-6 w-6" />
                 </div>
-                <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
-                  Login Mandatory
-                </span>
               </div>
 
               <h2 className="mt-5 text-2xl font-bold text-slate-900">Recruiter Portal</h2>
               <p className="mt-2 text-sm text-slate-600">
-                Sign in to create job postings with custom criteria, generate unique shareable
-                application links, and review applicants grouped by explainable match tiers.
+                Create job postings with custom criteria, generate unique shareable application
+                links, and review applicants grouped by explainable match tiers.
               </p>
 
               <ul className="mt-6 space-y-3 text-sm text-slate-700">
@@ -122,7 +116,7 @@ export function LandingPage() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 to={user?.role === 'RECRUITER' ? '/recruiter/dashboard' : '/recruiter/login'}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 active:scale-[0.98]"
               >
                 {user?.role === 'RECRUITER' ? 'Open Recruiter Dashboard' : 'Sign In as Recruiter'}
                 <ArrowRight className="h-4 w-4" />

@@ -88,7 +88,7 @@ public class AiEvaluationClient {
         String jobDescriptionText,
         MultipartFile jobDescriptionFile,
         String declaredSkills,
-        double yearsOfExperience
+        Double yearsOfExperience
     ) {
         try {
             MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
@@ -97,10 +97,12 @@ public class AiEvaluationClient {
             if (jobDescriptionFile != null && !jobDescriptionFile.isEmpty()) {
                 body.add("jobDescriptionFile", toFileResource(jobDescriptionFile));
             }
-            if (declaredSkills != null) {
+            if (declaredSkills != null && !declaredSkills.isBlank()) {
                 body.add("declaredSkills", declaredSkills);
             }
-            body.add("yearsOfExperience", String.valueOf(yearsOfExperience));
+            if (yearsOfExperience != null) {
+                body.add("yearsOfExperience", String.valueOf(yearsOfExperience));
+            }
 
             AtsCheckResponse response = restClient.post()
                 .uri(properties.getAiService().getUrl().replaceAll("/$", "") + "/api/v1/ats-check")
@@ -123,14 +125,15 @@ public class AiEvaluationClient {
             + (jobDescriptionFile != null ? extractReadableAscii(jobDescriptionFile) : "");
         List<String> targetSkills = extractKnownSkills(fullJd);
 
+        double effectiveYears = yearsOfExperience != null ? yearsOfExperience : 0.0;
         AiEvaluationResponse eval = runFallbackEvaluation(
             targetSkills,
             fullJd,
-            2.0,
+            0.0,
             "Relevant degree or practical experience",
             new ScoringWeightsDto(),
             (declaredSkills == null ? "" : declaredSkills) + " " + extractReadableAscii(resumeFile),
-            yearsOfExperience,
+            effectiveYears,
             extractReadableAscii(resumeFile)
         );
 

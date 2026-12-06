@@ -98,8 +98,7 @@ def test_ats_check_docx_resume():
                 )
             },
             data={
-                "jobDescriptionText": "Seeking Python, FastAPI, PostgreSQL, and spaCy developer.",
-                "yearsOfExperience": "2",
+                "jobDescriptionText": "Seeking Python, FastAPI, PostgreSQL, and spaCy developer with 2+ years experience and Bachelor's in Computer Science.",
             },
         )
         assert res.status_code == 200
@@ -107,3 +106,45 @@ def test_ats_check_docx_resume():
         assert body["estimatedScore"] >= 50
         assert "Python" in body["matchedSkills"]
         assert "spaCy" in body["missingSkills"]
+        assert body["parsedResume"]["estimatedYearsExperience"] == 2.0
+        assert body["scoreBreakdown"]["relevantExperienceScore"] >= 80
+        assert body["scoreBreakdown"]["qualificationsScore"] >= 85
+
+
+def test_experience_excludes_education_dates_and_scores_qualifications_accurately():
+    settings.enable_sentence_transformers = False
+    fresher_pdf = make_pdf_bytes(
+        "Education\nB.Tech in Computer Science (2020 - 2024)\n"
+        "Skills\nJava, Spring Boot, PostgreSQL\n"
+        "Projects\nBuilt a REST API service\n"
+    )
+    payload = {
+        "jobTitle": "Senior ML Researcher",
+        "jobDescription": "Need 5+ years of ML experience and PhD in Computer Science.",
+        "requiredSkills": ["Python", "PyTorch"],
+        "preferredSkills": [],
+        "minExperienceYears": 5,
+        "educationCriteria": "PhD in Computer Science",
+        "scoringWeights": {
+            "requiredSkillMatch": 40,
+            "semanticSimilarity": 30,
+            "relevantExperience": 20,
+            "qualifications": 10,
+        },
+        "candidateSkillsSummary": "",
+        "candidateYearsExperience": 0,
+        "candidateEducation": "B.Tech in Computer Science",
+        "candidateCoverNote": "",
+    }
+    with TestClient(app) as client:
+        res = client.post(
+            "/api/v1/evaluate",
+            headers={"X-API-Key": settings.ai_service_api_key},
+            files={"resume": ("fresher.pdf", fresher_pdf, "application/pdf")},
+            data={"payload": json.dumps(payload)},
+        )
+        assert res.status_code == 200
+        body = res.json()
+        assert body["parsedResume"]["estimatedYearsExperience"] == 0.0
+        assert body["scoreBreakdown"]["relevantExperienceScore"] < 50
+        assert body["scoreBreakdown"]["qualificationsScore"] < 70

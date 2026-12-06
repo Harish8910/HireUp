@@ -20,6 +20,7 @@ import {
 import { ScoreBreakdownCard } from '../components/ScoreBreakdownCard';
 import { useAuth } from '../context/AuthContext';
 import { applicationService, jobService } from '../services/platformService';
+import { formatExperienceYears, formatMinExperience } from '../utils/formatters';
 import type {
   CandidateApplication,
   CreateJobPayload,
@@ -336,7 +337,7 @@ export function RecruiterDashboardPage() {
         <button
           type="button"
           onClick={() => setShowCreateModal(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+          className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 active:scale-[0.98]"
         >
           <Plus className="h-4 w-4" />
           Create New Job
@@ -388,6 +389,9 @@ export function RecruiterDashboardPage() {
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
                     {job.department} · {job.location}
+                  </p>
+                  <p className="mt-1 text-[11px] font-medium text-indigo-700">
+                    {formatMinExperience(job.minExperienceYears)}
                   </p>
                 </button>
               );
@@ -575,8 +579,8 @@ export function RecruiterDashboardPage() {
                               </span>
                             </div>
                             <p className="mt-0.5 text-xs text-slate-500">
-                              {app.currentRole || app.highestEducation} · {app.yearsOfExperience} yrs
-                              exp · {app.resumeFileName}
+                              {app.currentRole || app.highestEducation} ·{' '}
+                              {formatExperienceYears(app.yearsOfExperience)} · {app.resumeFileName}
                             </p>
                           </div>
                           <div className="text-right">
@@ -670,7 +674,8 @@ export function RecruiterDashboardPage() {
                           {selectedApp.resumeFileSizeKb} KB)
                         </p>
                         <p className="mt-1 text-slate-600">
-                          <strong>Experience:</strong> {selectedApp.yearsOfExperience} yrs (
+                          <strong>Experience:</strong>{' '}
+                          {formatExperienceYears(selectedApp.yearsOfExperience)} (
                           {selectedApp.currentRole || 'N/A'})
                         </p>
                         {selectedApp.linkedinOrPortfolio && (
@@ -819,8 +824,8 @@ export function RecruiterDashboardPage() {
 
       {/* Create Job Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]">
+          <div className="animate-modal-in max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <h2 className="text-lg font-bold text-slate-900">
                 Create Job &amp; Generate Application Link
@@ -893,10 +898,36 @@ export function RecruiterDashboardPage() {
                     type="number"
                     min={0}
                     max={30}
+                    step={0.5}
                     value={minExp}
-                    onChange={(e) => setMinExp(Number(e.target.value))}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+                    onChange={(e) => setMinExp(Math.max(0, Number(e.target.value)))}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
                   />
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                    {[
+                      { label: 'Fresher (0)', val: 0 },
+                      { label: '1 yr', val: 1 },
+                      { label: '2 yrs', val: 2 },
+                      { label: '3 yrs', val: 3 },
+                      { label: '5 yrs', val: 5 },
+                    ].map((preset) => (
+                      <button
+                        key={preset.val}
+                        type="button"
+                        onClick={() => setMinExp(preset.val)}
+                        className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                          minExp === preset.val
+                            ? 'bg-indigo-600 text-white'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-1 text-[11px] font-medium text-indigo-700">
+                    Candidate view: {formatMinExperience(minExp)}
+                  </p>
                 </div>
               </div>
 

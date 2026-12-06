@@ -26,7 +26,7 @@ public class CandidateController {
         @RequestParam(value = "jobDescriptionText", required = false, defaultValue = "") String jobDescriptionText,
         @RequestPart(value = "jobDescriptionFile", required = false) MultipartFile jobDescriptionFile,
         @RequestParam(value = "declaredSkills", required = false, defaultValue = "") String declaredSkills,
-        @RequestParam(value = "yearsOfExperience", required = false, defaultValue = "2") double yearsOfExperience
+        @RequestParam(value = "yearsOfExperience", required = false) Double yearsOfExperience
     ) {
         return candidateAtsService.checkAts(
             resume,

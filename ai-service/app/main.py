@@ -7,7 +7,13 @@ from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadF
 from .config import settings
 from .parser import extract_text_from_document, load_spacy_nlp, parse_resume_text
 from .schemas import AiEvaluationResponse, AtsCheckResponse, EvaluatePayload, ScoringWeights
-from .scorer import RESPONSIBLE_DISCLAIMER, SemanticScorer, evaluate_match
+from .scorer import (
+    RESPONSIBLE_DISCLAIMER,
+    SemanticScorer,
+    evaluate_match,
+    extract_jd_education_criteria,
+    extract_jd_experience_requirement,
+)
 
 app_state = {}
 
@@ -121,7 +127,7 @@ async def candidate_ats_check(
     jobDescriptionText: str = Form(default=""),
     jobDescriptionFile: Optional[UploadFile] = File(default=None),
     declaredSkills: str = Form(default=""),
-    yearsOfExperience: float = Form(default=2.0),
+    yearsOfExperience: Optional[float] = Form(default=None),
 ):
     file_bytes, filename = await read_validated_file(resume)
     try:
@@ -141,12 +147,16 @@ async def candidate_ats_check(
     if not full_jd:
         raise HTTPException(status_code=400, detail="Job description text or file is required.")
 
+    combined_text = f"{raw_resume_text}\n{declaredSkills}".strip() if declaredSkills.strip() else raw_resume_text
     sanitized_text, parsed_resume = parse_resume_text(
-        raw_text=f"{raw_resume_text}\n{declaredSkills}",
+        raw_text=combined_text,
         warnings=warnings,
         nlp=app_state["nlp"],
         reported_years=yearsOfExperience,
     )
+
+    inferred_min_exp = extract_jd_experience_requirement(full_jd)
+    inferred_edu = extract_jd_education_criteria(full_jd)
 
     match_category, breakdown, matched, missing, suggestions = evaluate_match(
         scorer=app_state["scorer"],
@@ -154,8 +164,8 @@ async def candidate_ats_check(
         parsed=parsed_resume,
         job_description=full_jd,
         required_skills=[],
-        min_experience_years=2.0,
-        education_criteria="Relevant degree or equivalent practical experience",
+        min_experience_years=inferred_min_exp,
+        education_criteria=inferred_edu,
         weights=ScoringWeights(),
     )
 

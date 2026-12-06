@@ -23,7 +23,7 @@ public class CandidateAtsService {
         String jobDescriptionText,
         MultipartFile jobDescriptionFile,
         String declaredSkills,
-        double yearsOfExperience
+        Double yearsOfExperience
     ) {
         fileValidationService.validateResumeFile(resumeFile);
         if ((jobDescriptionText == null || jobDescriptionText.isBlank())

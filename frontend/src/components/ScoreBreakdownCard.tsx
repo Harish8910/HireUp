@@ -74,7 +74,7 @@ export function ScoreBreakdownCard({
   ];
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="animate-fade-up rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-shadow hover:shadow-md">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
         <div className="max-w-lg">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -108,7 +108,7 @@ export function ScoreBreakdownCard({
               strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={dashOffset}
-              className={`${category.ringStroke} transition-all duration-500`}
+              className={`${category.ringStroke} transition-all duration-700 ease-out`}
             />
           </svg>
           <span className={`absolute text-sm font-extrabold ${category.scoreText}`}>
@@ -129,7 +129,7 @@ export function ScoreBreakdownCard({
             </div>
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
               <div
-                className={`h-full rounded-full transition-all duration-500 ${row.barColor}`}
+                className={`h-full rounded-full transition-all duration-700 ease-out ${row.barColor}`}
                 style={{ width: `${Math.min(100, Math.max(0, row.score))}%` }}
               />
             </div>

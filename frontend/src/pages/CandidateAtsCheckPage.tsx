@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, FileText, Lightbulb, Printer, ShieldAlert, Sparkles } from 'lucide-react';
+import { CheckCircle2, FileText, Lightbulb, Loader2, Printer, ShieldAlert, Sparkles } from 'lucide-react';
 import { ResumeUploadBox } from '../components/ResumeUploadBox';
 import { ScoreBreakdownCard } from '../components/ScoreBreakdownCard';
 import { useAuth } from '../context/AuthContext';
@@ -11,8 +11,6 @@ export function CandidateAtsCheckPage() {
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [jobDescriptionText, setJobDescriptionText] = useState('');
   const [jobDescriptionFile, setJobDescriptionFile] = useState<File | null>(null);
-  const [declaredSkills, setDeclaredSkills] = useState('');
-  const [yearsOfExperience, setYearsOfExperience] = useState<number>(2);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<AtsCheckResult | null>(null);
@@ -40,8 +38,6 @@ export function CandidateAtsCheckPage() {
         resumeFile,
         jobDescriptionText,
         jobDescriptionFile,
-        declaredSkills,
-        yearsOfExperience,
       });
       setResult(response);
     } catch (err) {
@@ -52,12 +48,12 @@ export function CandidateAtsCheckPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="animate-fade-up mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
             <Sparkles className="h-3.5 w-3.5" />
-            {user ? `Signed in as ${user.fullName}` : 'No Login Required · Instant Self-Check'}
+            {user ? `Signed in as ${user.fullName}` : 'Instant Resume Self-Check'}
           </span>
           <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900">
             Candidate ATS Resume Checker
@@ -148,37 +144,8 @@ export function CandidateAtsCheckPage() {
             />
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Years of Experience (Optional)
-              </label>
-              <input
-                type="number"
-                min={0}
-                max={40}
-                step={0.5}
-                value={yearsOfExperience}
-                onChange={(e) => setYearsOfExperience(Number(e.target.value))}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Key Skills Highlight (Optional)
-              </label>
-              <input
-                type="text"
-                value={declaredSkills}
-                onChange={(e) => setDeclaredSkills(e.target.value)}
-                placeholder="e.g., Java, React, SQL"
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500"
-              />
-            </div>
-          </div>
-
           {error && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+            <div className="animate-fade-up rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
               {error}
             </div>
           )}
@@ -186,9 +153,13 @@ export function CandidateAtsCheckPage() {
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <Sparkles className="h-4 w-4" />
+            {loading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Sparkles className="h-4 w-4" />
+            )}
             {loading ? 'Analyzing Resume...' : 'Estimate ATS Compatibility'}
           </button>
 
@@ -200,7 +171,7 @@ export function CandidateAtsCheckPage() {
 
         <div className="space-y-5 lg:col-span-7">
           {result ? (
-            <>
+            <div className="animate-fade-up space-y-5">
               <ScoreBreakdownCard
                 title="Estimated ATS Compatibility Report"
                 breakdown={result.scoreBreakdown}
@@ -210,7 +181,7 @@ export function CandidateAtsCheckPage() {
               />
 
               {/* Parsed Resume Snapshot */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                   <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
                     <FileText className="h-4 w-4 text-indigo-600" />
@@ -228,13 +199,15 @@ export function CandidateAtsCheckPage() {
                     </p>
                   </div>
                   <div>
-                    <p className="font-semibold text-slate-800">Estimated Experience</p>
-                    <p className="mt-1">{result.parsedResume.estimatedYearsExperience} years</p>
+                    <p className="font-semibold text-slate-800">Detected Education</p>
+                    <p className="mt-1">
+                      {result.parsedResume.education.slice(0, 2).join(' · ') || 'None detected'}
+                    </p>
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
                 <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
                   <Lightbulb className="h-5 w-5 text-amber-500" />
                   Responsible Improvement Suggestions
@@ -259,7 +232,7 @@ export function CandidateAtsCheckPage() {
                   <span>{result.responsibleDisclaimer}</span>
                 </div>
               </div>
-            </>
+            </div>
           ) : (
             <div className="flex h-full min-h-[400px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">

@@ -67,9 +67,9 @@ export function ResumeUploadBox({
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         onClick={() => inputRef.current?.click()}
-        className={`cursor-pointer rounded-xl border-2 border-dashed p-5 text-center transition ${
+        className={`cursor-pointer rounded-xl border-2 border-dashed p-5 text-center transition-all duration-200 ${
           isDragging
-            ? 'border-indigo-500 bg-indigo-50/70'
+            ? 'scale-[1.01] border-indigo-500 bg-indigo-50/70 shadow-sm'
             : 'border-slate-300 bg-slate-50/50 hover:border-indigo-400 hover:bg-slate-50'
         }`}
       >
